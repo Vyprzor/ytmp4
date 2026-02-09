@@ -41,6 +41,7 @@
             gap: 10px;
             margin-bottom: 20px;
             border-bottom: 2px solid #eee;
+            overflow-x: auto;
         }
         
         .tab {
@@ -52,6 +53,7 @@
             color: #666;
             transition: all 0.3s;
             border-bottom: 3px solid transparent;
+            white-space: nowrap;
         }
         
         .tab.active {
@@ -109,7 +111,6 @@
             padding: 15px;
             background: #f8f9fa;
             border-radius: 10px;
-            cursor: pointer;
             transition: all 0.3s;
         }
         
@@ -140,6 +141,12 @@
             font-size: 14px;
         }
         
+        .download-buttons {
+            display: flex;
+            gap: 8px;
+            flex-direction: column;
+        }
+        
         .download-btn-small {
             padding: 8px 16px;
             background: #667eea;
@@ -148,6 +155,15 @@
             border-radius: 6px;
             cursor: pointer;
             font-size: 14px;
+            white-space: nowrap;
+        }
+        
+        .download-btn-small.mp3 {
+            background: #28a745;
+        }
+        
+        .download-btn-small:hover {
+            opacity: 0.9;
         }
         
         /* Single Download Tab */
@@ -187,6 +203,14 @@
         button.primary:disabled {
             opacity: 0.6;
             cursor: not-allowed;
+        }
+        
+        button.primary.mp3-btn {
+            background: #28a745;
+        }
+        
+        button.primary.mp3-btn:hover:not(:disabled) {
+            background: #218838;
         }
         
         .status {
@@ -246,17 +270,30 @@
             font-size: 14px;
             color: #856404;
         }
+        
+        .quality-badge {
+            display: inline-block;
+            background: #667eea;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: bold;
+            margin-left: 8px;
+        }
     </style>
 </head>
 <body>
     <div class="container">
         <h1>🎥 YouTube Downloader Pro</h1>
-        <p class="subtitle">Search, download single or multiple videos at once</p>
+        <p class="subtitle">Search, download videos (MAX quality) or MP3s</p>
         
         <div class="tabs">
             <button class="tab active" onclick="switchTab('search')">🔍 Search YouTube</button>
-            <button class="tab" onclick="switchTab('single')">📥 Single Download</button>
-            <button class="tab" onclick="switchTab('batch')">📦 Batch Download</button>
+            <button class="tab" onclick="switchTab('single')">📥 Video (MP4)</button>
+            <button class="tab" onclick="switchTab('mp3single')">🎵 Audio (MP3)</button>
+            <button class="tab" onclick="switchTab('batch')">📦 Batch Video</button>
+            <button class="tab" onclick="switchTab('batchmp3')">🎶 Batch MP3</button>
         </div>
         
         <!-- Search Tab -->
@@ -270,24 +307,44 @@
             <div class="search-results" id="searchResults"></div>
         </div>
         
-        <!-- Single Download Tab -->
+        <!-- Single Video Download Tab -->
         <div id="single" class="tab-content">
-            <div class="hint">💡 Paste a YouTube URL and click download</div>
+            <div class="hint">💡 Download in MAX quality MP4 <span class="quality-badge">4K/1080p/720p</span></div>
             <input type="text" id="singleUrl" placeholder="https://youtube.com/watch?v=...">
-            <button class="primary" onclick="downloadSingle()">Download MP4</button>
+            <button class="primary" onclick="downloadSingle()">Download Video (MP4)</button>
             <div class="loader" id="singleLoader"></div>
             <div class="status" id="singleStatus"></div>
         </div>
         
-        <!-- Batch Download Tab -->
+        <!-- Single MP3 Download Tab -->
+        <div id="mp3single" class="tab-content">
+            <div class="hint">🎵 Download audio only in MAX quality MP3 <span class="quality-badge">320kbps</span></div>
+            <input type="text" id="mp3Url" placeholder="https://youtube.com/watch?v=...">
+            <button class="primary mp3-btn" onclick="downloadMP3Single()">Download Audio (MP3)</button>
+            <div class="loader" id="mp3Loader"></div>
+            <div class="status" id="mp3Status"></div>
+        </div>
+        
+        <!-- Batch Video Download Tab -->
         <div id="batch" class="tab-content">
-            <div class="hint">💡 Paste multiple YouTube URLs (one per line) and download them all at once!</div>
+            <div class="hint">💡 Download multiple videos in MAX quality (one URL per line)</div>
             <textarea id="batchUrls" placeholder="https://youtube.com/watch?v=...
 https://youtube.com/watch?v=...
 https://youtube.com/watch?v=..."></textarea>
-            <button class="primary" onclick="downloadBatch()">Download All</button>
+            <button class="primary" onclick="downloadBatch('video')">Download All Videos</button>
             <div class="loader" id="batchLoader"></div>
             <div class="download-progress" id="batchProgress"></div>
+        </div>
+        
+        <!-- Batch MP3 Download Tab -->
+        <div id="batchmp3" class="tab-content">
+            <div class="hint">🎵 Download multiple MP3s in MAX quality (one URL per line)</div>
+            <textarea id="batchMp3Urls" placeholder="https://youtube.com/watch?v=...
+https://youtube.com/watch?v=...
+https://youtube.com/watch?v=..."></textarea>
+            <button class="primary mp3-btn" onclick="downloadBatch('mp3')">Download All MP3s</button>
+            <div class="loader" id="batchMp3Loader"></div>
+            <div class="download-progress" id="batchMp3Progress"></div>
         </div>
     </div>
 
@@ -333,9 +390,14 @@ https://youtube.com/watch?v=..."></textarea>
                                 <h3>${video.title}</h3>
                                 <p>${video.channel} • ${formatDuration(video.duration)}</p>
                             </div>
-                            <button class="download-btn-small" onclick="downloadFromSearch('${video.url}', '${escapeHtml(video.title)}')">
-                                Download
-                            </button>
+                            <div class="download-buttons">
+                                <button class="download-btn-small" onclick="downloadFromSearch('${video.url}', '${escapeHtml(video.title)}', 'video')">
+                                    📥 Video
+                                </button>
+                                <button class="download-btn-small mp3" onclick="downloadFromSearch('${video.url}', '${escapeHtml(video.title)}', 'mp3')">
+                                    🎵 MP3
+                                </button>
+                            </div>
                         `;
                         results.appendChild(card);
                     });
@@ -350,13 +412,16 @@ https://youtube.com/watch?v=..."></textarea>
         }
         
         // Download from search results
-        async function downloadFromSearch(url, title) {
+        async function downloadFromSearch(url, title, type) {
             const btn = event.target;
             btn.disabled = true;
             btn.textContent = 'Downloading...';
             
             try {
-                const response = await fetch(`${API_URL}/api/download`, {
+                const endpoint = type === 'mp3' ? '/api/download-mp3' : '/api/download';
+                const extension = type === 'mp3' ? '.mp3' : '.mp4';
+                
+                const response = await fetch(`${API_URL}${endpoint}`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ url })
@@ -367,7 +432,7 @@ https://youtube.com/watch?v=..."></textarea>
                     const downloadUrl = window.URL.createObjectURL(blob);
                     const a = document.createElement('a');
                     a.href = downloadUrl;
-                    a.download = title + '.mp4';
+                    a.download = title + extension;
                     a.click();
                     window.URL.revokeObjectURL(downloadUrl);
                     btn.textContent = '✓ Done';
@@ -380,9 +445,15 @@ https://youtube.com/watch?v=..."></textarea>
                 btn.textContent = '✗ Error';
                 btn.style.background = '#dc3545';
             }
+            
+            setTimeout(() => {
+                btn.disabled = false;
+                btn.textContent = type === 'mp3' ? '🎵 MP3' : '📥 Video';
+                btn.style.background = type === 'mp3' ? '#28a745' : '#667eea';
+            }, 2000);
         }
         
-        // Single Download
+        // Single Video Download
         async function downloadSingle() {
             const url = document.getElementById('singleUrl').value.trim();
             const loader = document.getElementById('singleLoader');
@@ -423,12 +494,57 @@ https://youtube.com/watch?v=..."></textarea>
             }
         }
         
+        // Single MP3 Download
+        async function downloadMP3Single() {
+            const url = document.getElementById('mp3Url').value.trim();
+            const loader = document.getElementById('mp3Loader');
+            const status = document.getElementById('mp3Status');
+            
+            if (!url) {
+                showStatus('mp3Status', 'Please enter a URL', 'error');
+                return;
+            }
+            
+            loader.classList.add('show');
+            status.classList.remove('show');
+            
+            try {
+                const response = await fetch(`${API_URL}/api/download-mp3`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ url })
+                });
+                
+                if (response.ok) {
+                    const blob = await response.blob();
+                    const downloadUrl = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = downloadUrl;
+                    a.download = 'audio.mp3';
+                    a.click();
+                    window.URL.revokeObjectURL(downloadUrl);
+                    showStatus('mp3Status', '✅ MP3 download complete!', 'success');
+                } else {
+                    const error = await response.json();
+                    showStatus('mp3Status', '❌ Error: ' + error.error, 'error');
+                }
+            } catch (error) {
+                showStatus('mp3Status', '❌ Error: ' + error.message, 'error');
+            } finally {
+                loader.classList.remove('show');
+            }
+        }
+        
         // Batch Download
-        async function downloadBatch() {
-            const textarea = document.getElementById('batchUrls');
+        async function downloadBatch(type) {
+            const textareaId = type === 'mp3' ? 'batchMp3Urls' : 'batchUrls';
+            const loaderId = type === 'mp3' ? 'batchMp3Loader' : 'batchLoader';
+            const progressId = type === 'mp3' ? 'batchMp3Progress' : 'batchProgress';
+            
+            const textarea = document.getElementById(textareaId);
             const urls = textarea.value.split('\n').filter(url => url.trim());
-            const loader = document.getElementById('batchLoader');
-            const progress = document.getElementById('batchProgress');
+            const loader = document.getElementById(loaderId);
+            const progress = document.getElementById(progressId);
             
             if (urls.length === 0) {
                 alert('Please enter at least one URL');
@@ -439,20 +555,24 @@ https://youtube.com/watch?v=..."></textarea>
             loader.classList.add('show');
             
             // Download all concurrently
-            const downloads = urls.map((url, index) => downloadOne(url, index, progress));
+            const downloads = urls.map((url, index) => downloadOne(url, index, progress, type));
             await Promise.all(downloads);
             
             loader.classList.remove('show');
         }
         
-        async function downloadOne(url, index, container) {
+        async function downloadOne(url, index, container, type) {
             const item = document.createElement('div');
             item.className = 'progress-item downloading';
-            item.innerHTML = `<span>Video ${index + 1}: Downloading...</span><span>⏳</span>`;
+            const label = type === 'mp3' ? 'MP3' : 'Video';
+            item.innerHTML = `<span>${label} ${index + 1}: Downloading...</span><span>⏳</span>`;
             container.appendChild(item);
             
             try {
-                const response = await fetch(`${API_URL}/api/download`, {
+                const endpoint = type === 'mp3' ? '/api/download-mp3' : '/api/download';
+                const extension = type === 'mp3' ? '.mp3' : '.mp4';
+                
+                const response = await fetch(`${API_URL}${endpoint}`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ url: url.trim() })
@@ -463,19 +583,19 @@ https://youtube.com/watch?v=..."></textarea>
                     const downloadUrl = window.URL.createObjectURL(blob);
                     const a = document.createElement('a');
                     a.href = downloadUrl;
-                    a.download = `video-${index + 1}.mp4`;
+                    a.download = `${type}-${index + 1}${extension}`;
                     a.click();
                     window.URL.revokeObjectURL(downloadUrl);
                     
                     item.className = 'progress-item success';
-                    item.innerHTML = `<span>Video ${index + 1}: Complete</span><span>✅</span>`;
+                    item.innerHTML = `<span>${label} ${index + 1}: Complete</span><span>✅</span>`;
                 } else {
                     item.className = 'progress-item error';
-                    item.innerHTML = `<span>Video ${index + 1}: Failed</span><span>❌</span>`;
+                    item.innerHTML = `<span>${label} ${index + 1}: Failed</span><span>❌</span>`;
                 }
             } catch (error) {
                 item.className = 'progress-item error';
-                item.innerHTML = `<span>Video ${index + 1}: Error</span><span>❌</span>`;
+                item.innerHTML = `<span>${label} ${index + 1}: Error</span><span>❌</span>`;
             }
         }
         
