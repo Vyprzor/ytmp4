@@ -3,36 +3,170 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>YouTube Downloader</title>
+    <title>YouTube Downloader Pro</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
+        
         body {
-            font-family: Arial, sans-serif;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             min-height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
             padding: 20px;
         }
+        
         .container {
+            max-width: 900px;
+            margin: 0 auto;
             background: white;
             padding: 40px;
             border-radius: 20px;
             box-shadow: 0 20px 60px rgba(0,0,0,0.3);
-            max-width: 600px;
-            width: 100%;
         }
-        h1 { text-align: center; margin-bottom: 30px; color: #333; }
-        input {
+        
+        h1 {
+            text-align: center;
+            margin-bottom: 10px;
+            color: #333;
+            font-size: 36px;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+        }
+        
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #eee;
+        }
+        
+        .tab {
+            padding: 12px 24px;
+            cursor: pointer;
+            border: none;
+            background: none;
+            font-size: 16px;
+            color: #666;
+            transition: all 0.3s;
+            border-bottom: 3px solid transparent;
+        }
+        
+        .tab.active {
+            color: #667eea;
+            border-bottom: 3px solid #667eea;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        /* Search Tab */
+        .search-box {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .search-box input {
+            flex: 1;
+            padding: 15px;
+            font-size: 16px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+        }
+        
+        .search-box button {
+            padding: 15px 30px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 16px;
+        }
+        
+        .search-box button:hover {
+            background: #5568d3;
+        }
+        
+        .search-results {
+            display: grid;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .video-card {
+            display: flex;
+            gap: 15px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .video-card:hover {
+            background: #e9ecef;
+            transform: translateY(-2px);
+        }
+        
+        .video-card img {
+            width: 160px;
+            height: 90px;
+            border-radius: 8px;
+            object-fit: cover;
+        }
+        
+        .video-info {
+            flex: 1;
+        }
+        
+        .video-info h3 {
+            margin-bottom: 5px;
+            color: #333;
+            font-size: 16px;
+        }
+        
+        .video-info p {
+            color: #666;
+            font-size: 14px;
+        }
+        
+        .download-btn-small {
+            padding: 8px 16px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        
+        /* Single Download Tab */
+        input[type="text"], textarea {
             width: 100%;
             padding: 15px;
             font-size: 16px;
             border: 2px solid #ddd;
             border-radius: 10px;
             margin-bottom: 15px;
+            font-family: inherit;
         }
-        button {
+        
+        textarea {
+            resize: vertical;
+            min-height: 150px;
+        }
+        
+        button.primary {
             width: 100%;
             padding: 15px;
             font-size: 18px;
@@ -42,9 +176,19 @@
             border-radius: 10px;
             cursor: pointer;
             font-weight: bold;
+            transition: all 0.3s;
         }
-        button:hover:not(:disabled) { background: #5568d3; }
-        button:disabled { opacity: 0.6; cursor: not-allowed; }
+        
+        button.primary:hover:not(:disabled) {
+            background: #5568d3;
+            transform: translateY(-2px);
+        }
+        
+        button.primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        
         .status {
             margin-top: 20px;
             padding: 15px;
@@ -52,9 +196,12 @@
             text-align: center;
             display: none;
         }
+        
         .status.show { display: block; }
         .status.success { background: #d4edda; color: #155724; }
         .status.error { background: #f8d7da; color: #721c24; }
+        .status.info { background: #d1ecf1; color: #0c5460; }
+        
         .loader {
             border: 4px solid #f3f3f3;
             border-top: 4px solid #667eea;
@@ -65,30 +212,184 @@
             margin: 20px auto;
             display: none;
         }
+        
         .loader.show { display: block; }
+        
         @keyframes spin {
             0% { transform: rotate(0deg); }
             100% { transform: rotate(360deg); }
+        }
+        
+        .download-progress {
+            margin-top: 20px;
+        }
+        
+        .progress-item {
+            padding: 10px;
+            margin-bottom: 10px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .progress-item.success { background: #d4edda; }
+        .progress-item.error { background: #f8d7da; }
+        .progress-item.downloading { background: #d1ecf1; }
+        
+        .hint {
+            background: #fff3cd;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            font-size: 14px;
+            color: #856404;
         }
     </style>
 </head>
 <body>
     <div class="container">
-        <h1>🎥 YouTube Downloader</h1>
-        <input type="text" id="urlInput" placeholder="Paste YouTube URL here">
-        <button onclick="downloadVideo()">Download MP4</button>
-        <div class="loader" id="loader"></div>
-        <div class="status" id="status"></div>
+        <h1>🎥 YouTube Downloader Pro</h1>
+        <p class="subtitle">Search, download single or multiple videos at once</p>
+        
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('search')">🔍 Search YouTube</button>
+            <button class="tab" onclick="switchTab('single')">📥 Single Download</button>
+            <button class="tab" onclick="switchTab('batch')">📦 Batch Download</button>
+        </div>
+        
+        <!-- Search Tab -->
+        <div id="search" class="tab-content active">
+            <div class="search-box">
+                <input type="text" id="searchInput" placeholder="Search YouTube videos..." 
+                       onkeypress="if(event.key==='Enter') searchVideos()">
+                <button onclick="searchVideos()">Search</button>
+            </div>
+            <div class="loader" id="searchLoader"></div>
+            <div class="search-results" id="searchResults"></div>
+        </div>
+        
+        <!-- Single Download Tab -->
+        <div id="single" class="tab-content">
+            <div class="hint">💡 Paste a YouTube URL and click download</div>
+            <input type="text" id="singleUrl" placeholder="https://youtube.com/watch?v=...">
+            <button class="primary" onclick="downloadSingle()">Download MP4</button>
+            <div class="loader" id="singleLoader"></div>
+            <div class="status" id="singleStatus"></div>
+        </div>
+        
+        <!-- Batch Download Tab -->
+        <div id="batch" class="tab-content">
+            <div class="hint">💡 Paste multiple YouTube URLs (one per line) and download them all at once!</div>
+            <textarea id="batchUrls" placeholder="https://youtube.com/watch?v=...
+https://youtube.com/watch?v=...
+https://youtube.com/watch?v=..."></textarea>
+            <button class="primary" onclick="downloadBatch()">Download All</button>
+            <div class="loader" id="batchLoader"></div>
+            <div class="download-progress" id="batchProgress"></div>
+        </div>
     </div>
 
     <script>
-        async function downloadVideo() {
-            const url = document.getElementById('urlInput').value.trim();
-            const loader = document.getElementById('loader');
-            const status = document.getElementById('status');
+        const API_URL = 'http://localhost:5000';
+        
+        // Tab Switching
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            
+            event.target.classList.add('active');
+            document.getElementById(tabName).classList.add('active');
+        }
+        
+        // Search YouTube
+        async function searchVideos() {
+            const query = document.getElementById('searchInput').value.trim();
+            const loader = document.getElementById('searchLoader');
+            const results = document.getElementById('searchResults');
+            
+            if (!query) return;
+            
+            loader.classList.add('show');
+            results.innerHTML = '';
+            
+            try {
+                const response = await fetch(`${API_URL}/api/search`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ query })
+                });
+                
+                const data = await response.json();
+                
+                if (data.videos && data.videos.length > 0) {
+                    data.videos.forEach(video => {
+                        const card = document.createElement('div');
+                        card.className = 'video-card';
+                        card.innerHTML = `
+                            <img src="${video.thumbnail}" alt="${video.title}">
+                            <div class="video-info">
+                                <h3>${video.title}</h3>
+                                <p>${video.channel} • ${formatDuration(video.duration)}</p>
+                            </div>
+                            <button class="download-btn-small" onclick="downloadFromSearch('${video.url}', '${escapeHtml(video.title)}')">
+                                Download
+                            </button>
+                        `;
+                        results.appendChild(card);
+                    });
+                } else {
+                    results.innerHTML = '<p style="text-align:center;color:#666;">No results found</p>';
+                }
+            } catch (error) {
+                results.innerHTML = '<p style="text-align:center;color:#721c24;">Error: ' + error.message + '</p>';
+            } finally {
+                loader.classList.remove('show');
+            }
+        }
+        
+        // Download from search results
+        async function downloadFromSearch(url, title) {
+            const btn = event.target;
+            btn.disabled = true;
+            btn.textContent = 'Downloading...';
+            
+            try {
+                const response = await fetch(`${API_URL}/api/download`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ url })
+                });
+                
+                if (response.ok) {
+                    const blob = await response.blob();
+                    const downloadUrl = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = downloadUrl;
+                    a.download = title + '.mp4';
+                    a.click();
+                    window.URL.revokeObjectURL(downloadUrl);
+                    btn.textContent = '✓ Done';
+                    btn.style.background = '#28a745';
+                } else {
+                    btn.textContent = '✗ Failed';
+                    btn.style.background = '#dc3545';
+                }
+            } catch (error) {
+                btn.textContent = '✗ Error';
+                btn.style.background = '#dc3545';
+            }
+        }
+        
+        // Single Download
+        async function downloadSingle() {
+            const url = document.getElementById('singleUrl').value.trim();
+            const loader = document.getElementById('singleLoader');
+            const status = document.getElementById('singleStatus');
             
             if (!url) {
-                showStatus('Please enter a URL', 'error');
+                showStatus('singleStatus', 'Please enter a URL', 'error');
                 return;
             }
             
@@ -96,10 +397,10 @@
             status.classList.remove('show');
             
             try {
-                const response = await fetch('http://localhost:5000/api/download', {
+                const response = await fetch(`${API_URL}/api/download`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ url: url })
+                    body: JSON.stringify({ url })
                 });
                 
                 if (response.ok) {
@@ -109,22 +410,91 @@
                     a.href = downloadUrl;
                     a.download = 'video.mp4';
                     a.click();
-                    showStatus('✅ Download complete!', 'success');
+                    window.URL.revokeObjectURL(downloadUrl);
+                    showStatus('singleStatus', '✅ Download complete!', 'success');
                 } else {
                     const error = await response.json();
-                    showStatus('❌ Error: ' + error.error, 'error');
+                    showStatus('singleStatus', '❌ Error: ' + error.error, 'error');
                 }
             } catch (error) {
-                showStatus('❌ Error: ' + error.message, 'error');
+                showStatus('singleStatus', '❌ Error: ' + error.message, 'error');
             } finally {
                 loader.classList.remove('show');
             }
         }
         
-        function showStatus(message, type) {
-            const status = document.getElementById('status');
+        // Batch Download
+        async function downloadBatch() {
+            const textarea = document.getElementById('batchUrls');
+            const urls = textarea.value.split('\n').filter(url => url.trim());
+            const loader = document.getElementById('batchLoader');
+            const progress = document.getElementById('batchProgress');
+            
+            if (urls.length === 0) {
+                alert('Please enter at least one URL');
+                return;
+            }
+            
+            progress.innerHTML = '';
+            loader.classList.add('show');
+            
+            // Download all concurrently
+            const downloads = urls.map((url, index) => downloadOne(url, index, progress));
+            await Promise.all(downloads);
+            
+            loader.classList.remove('show');
+        }
+        
+        async function downloadOne(url, index, container) {
+            const item = document.createElement('div');
+            item.className = 'progress-item downloading';
+            item.innerHTML = `<span>Video ${index + 1}: Downloading...</span><span>⏳</span>`;
+            container.appendChild(item);
+            
+            try {
+                const response = await fetch(`${API_URL}/api/download`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ url: url.trim() })
+                });
+                
+                if (response.ok) {
+                    const blob = await response.blob();
+                    const downloadUrl = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = downloadUrl;
+                    a.download = `video-${index + 1}.mp4`;
+                    a.click();
+                    window.URL.revokeObjectURL(downloadUrl);
+                    
+                    item.className = 'progress-item success';
+                    item.innerHTML = `<span>Video ${index + 1}: Complete</span><span>✅</span>`;
+                } else {
+                    item.className = 'progress-item error';
+                    item.innerHTML = `<span>Video ${index + 1}: Failed</span><span>❌</span>`;
+                }
+            } catch (error) {
+                item.className = 'progress-item error';
+                item.innerHTML = `<span>Video ${index + 1}: Error</span><span>❌</span>`;
+            }
+        }
+        
+        // Helper functions
+        function showStatus(id, message, type) {
+            const status = document.getElementById(id);
             status.textContent = message;
             status.className = 'status show ' + type;
+        }
+        
+        function formatDuration(seconds) {
+            if (!seconds) return 'Unknown';
+            const mins = Math.floor(seconds / 60);
+            const secs = seconds % 60;
+            return `${mins}:${secs.toString().padStart(2, '0')}`;
+        }
+        
+        function escapeHtml(text) {
+            return text.replace(/'/g, "\\'");
         }
     </script>
 </body>
